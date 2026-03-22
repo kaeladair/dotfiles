@@ -1,0 +1,57 @@
+---
+- name: Set up local dev environment
+  hosts: local
+  become: true
+  vars:
+    user_name: "{{ lookup('env', 'USER') }}"
+    user_home: "{{ lookup('env', 'HOME') }}"
+    packages:
+      - build-essential
+      - curl
+      - fd-find
+      - git
+      - neovim
+      - ripgrep
+      - tmux
+
+  tasks:
+    - name: Install apt packages
+      ansible.builtin.apt:
+        name: "{{ packages }}"
+        state: present
+        update_cache: true
+
+    - name: Create config directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ user_name }}"
+        group: "{{ user_name }}"
+        mode: "0755"
+      loop:
+        - "{{ user_home }}/.config"
+        - "{{ user_home }}/.config/nvim"
+
+    - name: Copy Neovim config
+      ansible.builtin.copy:
+        src: "../files/nvim/init.lua"
+        dest: "{{ user_home }}/.config/nvim/init.lua"
+        owner: "{{ user_name }}"
+        group: "{{ user_name }}"
+        mode: "0644"
+
+    - name: Copy git config
+      ansible.builtin.copy:
+        src: "../files/git/.gitconfig"
+        dest: "{{ user_home }}/.gitconfig"
+        owner: "{{ user_name }}"
+        group: "{{ user_name }}"
+        mode: "0644"
+
+    - name: Copy tmux config
+      ansible.builtin.copy:
+        src: "../files/tmux/.tmux.conf"
+        dest: "{{ user_home }}/.tmux.conf"
+        owner: "{{ user_name }}"
+        group: "{{ user_name }}"
+        mode: "0644"
